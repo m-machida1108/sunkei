@@ -1,0 +1,21 @@
+name: sunkei_app
+description: Minimal Flutter UI scaffold for the sunkei project (mvp_priority)
+version: 0.1.0
+environment:
+  sdk: '>=2.18.0 <4.0.0'
+  flutter: '>=3.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.0.0
+  sunkei:
+    path: ../
+  uuid: ^3.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
