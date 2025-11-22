@@ -100,7 +100,7 @@ class _SequenceRunnerScreenState extends ConsumerState<SequenceRunnerScreen> {
     if (next == null) {
       // sequence finished
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sequence finished')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('シーケンスが終了しました')));
         // Do not auto-pop here so tests can observe the snackbar.
         // Navigation can be handled by the caller if desired.
       }
@@ -125,15 +125,15 @@ class _SequenceRunnerScreenState extends ConsumerState<SequenceRunnerScreen> {
     final step = widget.sequence.currentStep;
     final progress = _totalSeconds == 0 ? 0.0 : 1.0 - (_remainingSeconds / _totalSeconds);
     return Scaffold(
-      appBar: AppBar(title: Text('Sequence: ${widget.sequence.label}')),
+      appBar: AppBar(title: Text('シーケンス: ${widget.sequence.label}')),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
             if (step != null)
-              Text('Step ${_currentIndex + 1} of ${widget.sequence.steps.length}: ${step.type}', style: Theme.of(context).textTheme.titleLarge)
+              Text('ステップ ${_currentIndex + 1} / ${widget.sequence.steps.length}: ${step.type}', style: Theme.of(context).textTheme.titleLarge)
             else
-              Text('No current step', style: Theme.of(context).textTheme.titleLarge),
+              Text('現在のステップがありません', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 12),
             Text(_format(_remainingSeconds), style: Theme.of(context).textTheme.displayMedium),
             const SizedBox(height: 12),
@@ -141,13 +141,13 @@ class _SequenceRunnerScreenState extends ConsumerState<SequenceRunnerScreen> {
             const SizedBox(height: 24),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               if (!_running && _remainingSeconds == _totalSeconds)
-                ElevatedButton(onPressed: _start, child: const Text('Start'))
+                ElevatedButton(onPressed: _start, child: const Text('開始'))
               else if (_running)
-                ElevatedButton(onPressed: _pause, child: const Text('Pause'))
+                ElevatedButton(onPressed: _pause, child: const Text('一時停止'))
               else if (!_running && _remainingSeconds > 0)
-                ElevatedButton(onPressed: _resume, child: const Text('Resume')),
+                ElevatedButton(onPressed: _resume, child: const Text('再開')),
               const SizedBox(width: 12),
-              ElevatedButton(onPressed: _stop, child: const Text('Stop')),
+              ElevatedButton(onPressed: _stop, child: const Text('停止')),
             ])
           ],
         ),

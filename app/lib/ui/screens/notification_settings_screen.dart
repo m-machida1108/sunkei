@@ -42,7 +42,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
       // delete by saving empty
       await adapter.saveSlackWebhook('default', '');
     }
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Notification settings saved')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('通知設定を保存しました')));
   }
 
   @override
@@ -54,7 +54,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Notification Settings')),
+      appBar: AppBar(title: const Text('通知設定')),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Form(
@@ -63,12 +63,12 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SwitchListTile(
-                title: const Text('Enable local notifications'),
+                title: const Text('ローカル通知を有効にする'),
                 value: _enableLocal,
                 onChanged: (v) => setState(() => _enableLocal = v),
               ),
               SwitchListTile(
-                title: const Text('Enable Slack notifications'),
+                title: const Text('Slack通知を有効にする'),
                 value: _enableSlack,
                 onChanged: (v) => setState(() => _enableSlack = v),
               ),
@@ -77,14 +77,14 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                 decoration: const InputDecoration(labelText: 'Slack webhook URL'),
                 validator: (v) {
                   if (_enableSlack) {
-                    if (v == null || v.isEmpty) return 'Enter webhook URL';
-                    if (!v.startsWith('http://') && !v.startsWith('https://')) return 'Must start with http:// or https://';
+                    if (v == null || v.isEmpty) return 'Webhook URL を入力してください';
+                    if (!v.startsWith('http://') && !v.startsWith('https://')) return 'http:// または https:// で始まる必要があります';
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 20),
-              ElevatedButton(onPressed: _save, child: const Text('Save')),
+              ElevatedButton(onPressed: _save, child: const Text('保存')),
             ],
           ),
         ),

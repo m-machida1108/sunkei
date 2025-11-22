@@ -15,6 +15,7 @@ class SunkeiApp extends StatelessWidget {
       title: 'Sunkei',
       theme: ThemeData(primarySwatch: Colors.blue),
       home: const HomeScreen(),
+      localizationsDelegates: const [],
     );
   }
 }

@@ -75,15 +75,15 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> {
   }
 
   Future<void> _onFinished() async {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Timer finished')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('タイマーが終了しました')));
     final adapter = ref.read(domainAdapterProvider);
     final event = {'label': widget.label ?? '', 'duration': widget.durationMinutes};
     try {
       final results = await adapter.notifyForTimerEvent(event);
       final ok = results.values.any((v) => v == true);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Notifications sent: ${results.toString()}')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('通知を送信しました: ${results.toString()}')));
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Notification failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('通知の送信に失敗しました: $e')));
     }
   }
 
@@ -91,7 +91,7 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> {
   Widget build(BuildContext context) {
     final progress = _totalSeconds == 0 ? 0.0 : 1.0 - (_remainingSeconds / _totalSeconds);
     return Scaffold(
-      appBar: AppBar(title: Text('Run Timer: ${widget.label ?? ''}')),
+      appBar: AppBar(title: Text('タイマー実行: ${widget.label ?? ''}')),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -106,13 +106,13 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (!_running && _remainingSeconds == _totalSeconds)
-                  ElevatedButton(onPressed: _start, child: const Text('Start'))
+                  ElevatedButton(onPressed: _start, child: const Text('開始'))
                 else if (_running)
-                  ElevatedButton(onPressed: _pause, child: const Text('Pause'))
+                  ElevatedButton(onPressed: _pause, child: const Text('一時停止'))
                 else if (!_running && _remainingSeconds > 0)
-                  ElevatedButton(onPressed: _resume, child: const Text('Resume')),
+                  ElevatedButton(onPressed: _resume, child: const Text('再開')),
                 const SizedBox(width: 12),
-                ElevatedButton(onPressed: _stop, child: const Text('Stop')),
+                ElevatedButton(onPressed: _stop, child: const Text('停止')),
               ],
             ),
           ],

@@ -17,22 +17,22 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
     showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(existing == null ? 'New Template' : 'Edit Template'),
+        title: Text(existing == null ? '新規テンプレート' : 'テンプレートを編集'),
         content: SizedBox(
           width: 400,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: controller, maxLines: 6, decoration: const InputDecoration(labelText: 'Template')),
+              TextField(controller: controller, maxLines: 6, decoration: const InputDecoration(labelText: 'テンプレート')),
               const SizedBox(height: 8),
-              Text('Preview:', style: Theme.of(context).textTheme.titleSmall),
+              Text('プレビュー:', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
               Container(padding: const EdgeInsets.all(8), color: Colors.grey.shade100, child: Text(controller.text.replaceAll('{label}', 'Task').replaceAll('{duration}', '25'))),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(c).pop(), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(c).pop(), child: const Text('キャンセル')),
           ElevatedButton(
             onPressed: () {
               final text = controller.text;
@@ -43,7 +43,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
               }
               Navigator.of(c).pop();
             },
-            child: const Text('Save'),
+            child: const Text('保存'),
           ),
         ],
       ),
@@ -54,9 +54,9 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
   Widget build(BuildContext context) {
     final templates = ref.watch(templatesProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Message Templates')),
-      body: templates.isEmpty
-          ? const Center(child: Text('No templates defined'))
+        appBar: AppBar(title: const Text('メッセージテンプレート')),
+        body: templates.isEmpty
+          ? const Center(child: Text('定義されたテンプレートはありません'))
           : ListView.separated(
               itemCount: templates.length,
               separatorBuilder: (_, __) => const Divider(height: 1),

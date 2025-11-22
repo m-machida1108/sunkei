@@ -10,9 +10,9 @@ class SequencesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sequences = ref.read(sequencesProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Sequences')),
+      appBar: AppBar(title: const Text('シーケンス')),
       body: sequences.isEmpty
-          ? const Center(child: Text('No sequences defined'))
+          ? const Center(child: Text('定義されたシーケンスはありません'))
           : ListView.separated(
               itemCount: sequences.length,
               separatorBuilder: (_, __) => const Divider(height: 1),
@@ -23,7 +23,7 @@ class SequencesScreen extends ConsumerWidget {
                   subtitle: Text('${s.steps.map((st) => '${st.type}:${st.durationMinutes}m').join(', ')}'),
                   trailing: ElevatedButton(
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SequenceRunnerScreen(sequence: s))),
-                    child: const Text('Start'),
+                    child: const Text('開始'),
                   ),
                 );
               },
