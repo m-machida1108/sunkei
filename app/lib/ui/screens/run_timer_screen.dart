@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../state/providers.dart';
+import '../services/notification_service.dart';
 
 class RunTimerScreen extends ConsumerStatefulWidget {
   final int durationMinutes;
@@ -19,12 +22,14 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> {
   late int _remainingSeconds;
   late int _totalSeconds;
   bool _running = false;
+  int? _scheduledNotificationId;
 
   @override
   void initState() {
     super.initState();
     _totalSeconds = widget.durationMinutes * 60;
     _remainingSeconds = _totalSeconds;
+    _restoreIfScheduled();
   }
 
   @override
@@ -37,6 +42,7 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> {
     if (_running) return;
     setState(() => _running = true);
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    _scheduleForBackground();
   }
 
   void _pause() {
@@ -56,6 +62,7 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> {
       _running = false;
       _remainingSeconds = _totalSeconds;
     });
+    _clearScheduled();
   }
 
   Future<void> _tick() async {
@@ -76,14 +83,77 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> {
 
   Future<void> _onFinished() async {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('タイマーが終了しました')));
+    // clear persisted schedule
+    await _clearScheduled();
+
     final adapter = ref.read(domainAdapterProvider);
     final event = {'label': widget.label ?? '', 'duration': widget.durationMinutes};
     try {
       final results = await adapter.notifyForTimerEvent(event);
-      final ok = results.values.any((v) => v == true);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('通知を送信しました: ${results.toString()}')));
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('通知の送信に失敗しました: $e')));
+      // If send failed, persist pending for retry on resume
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('sunkei_pending_slack', jsonEncode(event));
+    }
+  }
+
+  Future<void> _scheduleForBackground() async {
+    final prefs = await SharedPreferences.getInstance();
+    final end = DateTime.now().add(Duration(seconds: _remainingSeconds));
+    await prefs.setInt('sunkei_running_end', end.millisecondsSinceEpoch);
+    final event = {'label': widget.label ?? '', 'duration': widget.durationMinutes};
+    await prefs.setString('sunkei_pending_slack', jsonEncode(event));
+
+    // init notification plugin if needed
+    await NotificationService.instance.init();
+    final id = DateTime.now().millisecondsSinceEpoch.remainder(1 << 31);
+    _scheduledNotificationId = id;
+    await NotificationService.instance.scheduleNotification(
+      id: id,
+      title: 'タイマー終了',
+      body: widget.label ?? 'タイマーが終了しました',
+      scheduledDate: end,
+    );
+  }
+
+  Future<void> _clearScheduled() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('sunkei_running_end');
+    await prefs.remove('sunkei_pending_slack');
+    if (_scheduledNotificationId != null) {
+      try {
+        await NotificationService.instance.cancel(_scheduledNotificationId!);
+      } catch (_) {}
+      _scheduledNotificationId = null;
+    }
+  }
+
+  Future<void> _restoreIfScheduled() async {
+    final prefs = await SharedPreferences.getInstance();
+    final endMs = prefs.getInt('sunkei_running_end');
+    if (endMs != null) {
+      final end = DateTime.fromMillisecondsSinceEpoch(endMs);
+      final now = DateTime.now();
+      if (end.isAfter(now)) {
+        setState(() {
+          _running = true;
+          _remainingSeconds = end.difference(now).inSeconds;
+        });
+        _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+      } else {
+        // Timer expired while app was not running — attempt pending slack
+        final pending = prefs.getString('sunkei_pending_slack');
+        if (pending != null) {
+          try {
+            final adapter = ref.read(domainAdapterProvider);
+            final event = Map<String, dynamic>.from(jsonDecode(pending));
+            await adapter.notifyForTimerEvent(event);
+          } catch (_) {}
+          await _clearScheduled();
+        }
+      }
     }
   }
 
