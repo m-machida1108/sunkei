@@ -6,3 +6,5 @@ environment:
 
 dev_dependencies:
   test: ^1.21.0
+dependencies:
+  http: ^0.13.0
