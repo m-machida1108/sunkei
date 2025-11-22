@@ -1,0 +1,26 @@
+# Dart / Flutter
+.dart_tool/
+.packages
+pubspec.lock
+build/
+/.idea/
+.vscode/
+*.iml
+
+# Flutter specific
+.flutter-plugins
+.flutter-plugins-dependencies
+.flutter_settings
+/.flutter-plugins
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+
+# Coverage
+coverage/
+
+# Generated
+*.g.dart

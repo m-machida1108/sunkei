@@ -1,0 +1,8 @@
+name: sunkei_test_samples
+description: Minimal package with unit test samples for TimerLogic and RetryPolicy
+version: 0.0.1
+environment:
+  sdk: '>=2.17.0 <3.0.0'
+
+dev_dependencies:
+  test: ^1.21.0

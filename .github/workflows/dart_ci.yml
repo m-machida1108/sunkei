@@ -1,0 +1,41 @@
+name: Dart CI (tests)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Dart
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 'stable'
+
+      - name: Get dependencies (root)
+        run: |
+          dart pub get
+
+      - name: Run unit tests (root)
+        run: |
+          dart test
+
+      - name: Run unit tests (samples)
+        run: |
+          if [ -d "test_samples_dart" ]; then
+            cd test_samples_dart
+            dart test
+          else
+            echo "No test_samples_dart directory; skipping."
+          fi
+
+      - name: Notes
+        run: |
+          echo "This workflow runs the sample Dart tests under test_samples_dart/." 
+          echo "CI is a WANT in the project plan; modify this workflow to run app tests when ready."
