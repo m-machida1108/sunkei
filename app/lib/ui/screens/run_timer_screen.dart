@@ -159,7 +159,8 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final progress = _totalSeconds == 0 ? 0.0 : 1.0 - (_remainingSeconds / _totalSeconds);
+    // progress should represent remaining proportion (remaining / total)
+    final progress = _totalSeconds == 0 ? 0.0 : (_remainingSeconds / _totalSeconds);
     return Scaffold(
       appBar: AppBar(title: Text('タイマー実行: ${widget.label ?? ''}')),
       body: Padding(

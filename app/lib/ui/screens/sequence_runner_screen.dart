@@ -123,7 +123,8 @@ class _SequenceRunnerScreenState extends ConsumerState<SequenceRunnerScreen> {
   @override
   Widget build(BuildContext context) {
     final step = widget.sequence.currentStep;
-    final progress = _totalSeconds == 0 ? 0.0 : 1.0 - (_remainingSeconds / _totalSeconds);
+    // Show remaining proportion on the gauge
+    final progress = _totalSeconds == 0 ? 0.0 : (_remainingSeconds / _totalSeconds);
     return Scaffold(
       appBar: AppBar(title: Text('シーケンス: ${widget.sequence.label}')),
       body: Padding(
