@@ -10,8 +10,8 @@ void main() {
     // initial display 01:00
     expect(find.text('01:00'), findsOneWidget);
 
-    // Start
-    await tester.tap(find.text('Start'));
+    // Start (日本語表示に合わせる)
+    await tester.tap(find.text('開始'));
     await tester.pump();
 
     // advance 1 second
@@ -22,7 +22,7 @@ void main() {
     await tester.pump(const Duration(minutes: 1));
     await tester.pumpAndSettle();
 
-    // Expect a snackbar indicating timer finished
-    expect(find.textContaining('Timer finished'), findsWidgets);
+    // Expect a snackbar indicating timer finished (日本語)
+    expect(find.textContaining('タイマーが終了しました'), findsWidgets);
   });
 }

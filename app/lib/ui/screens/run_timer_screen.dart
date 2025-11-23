@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../state/providers.dart';
 import '../services/notification_service.dart';
+import '../services/slack_retry_service.dart';
 
 class RunTimerScreen extends ConsumerStatefulWidget {
   final int durationMinutes;
@@ -17,7 +18,7 @@ class RunTimerScreen extends ConsumerStatefulWidget {
   ConsumerState<RunTimerScreen> createState() => _RunTimerScreenState();
 }
 
-class _RunTimerScreenState extends ConsumerState<RunTimerScreen> {
+class _RunTimerScreenState extends ConsumerState<RunTimerScreen> with WidgetsBindingObserver {
   Timer? _ticker;
   late int _remainingSeconds;
   late int _totalSeconds;
@@ -27,6 +28,7 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _totalSeconds = widget.durationMinutes * 60;
     _remainingSeconds = _totalSeconds;
     _restoreIfScheduled();
@@ -35,7 +37,18 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> {
   @override
   void dispose() {
     _ticker?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.resumed) {
+      // On resume, attempt to restore scheduled timer and flush pending Slack
+      _restoreIfScheduled();
+      _tryFlushPendingSlack();
+    }
   }
 
   void _start() {
@@ -95,7 +108,8 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('通知の送信に失敗しました: $e')));
       // If send failed, persist pending for retry on resume
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('sunkei_pending_slack', jsonEncode(event));
+      final stored = {'event': event, 'attempts': 0, 'nextAttemptAt': null};
+      await prefs.setString('sunkei_pending_slack', jsonEncode(stored));
     }
   }
 
@@ -104,12 +118,14 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> {
     final end = DateTime.now().add(Duration(seconds: _remainingSeconds));
     await prefs.setInt('sunkei_running_end', end.millisecondsSinceEpoch);
     final event = {'label': widget.label ?? '', 'duration': widget.durationMinutes};
-    await prefs.setString('sunkei_pending_slack', jsonEncode(event));
+    final stored = {'event': event, 'attempts': 0, 'nextAttemptAt': null};
+    await prefs.setString('sunkei_pending_slack', jsonEncode(stored));
 
     // init notification plugin if needed
     await NotificationService.instance.init();
     final id = DateTime.now().millisecondsSinceEpoch.remainder(1 << 31);
     _scheduledNotificationId = id;
+    await prefs.setInt('sunkei_notification_id', id);
     await NotificationService.instance.scheduleNotification(
       id: id,
       title: 'タイマー終了',
@@ -122,6 +138,15 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('sunkei_running_end');
     await prefs.remove('sunkei_pending_slack');
+    final storedId = prefs.getInt('sunkei_notification_id');
+    if (storedId != null) {
+      try {
+        await NotificationService.instance.cancel(storedId);
+      } catch (_) {}
+      await prefs.remove('sunkei_notification_id');
+      if (_scheduledNotificationId == storedId) _scheduledNotificationId = null;
+      return;
+    }
     if (_scheduledNotificationId != null) {
       try {
         await NotificationService.instance.cancel(_scheduledNotificationId!);
@@ -133,6 +158,10 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> {
   Future<void> _restoreIfScheduled() async {
     final prefs = await SharedPreferences.getInstance();
     final endMs = prefs.getInt('sunkei_running_end');
+    final storedId = prefs.getInt('sunkei_notification_id');
+    if (storedId != null) {
+      _scheduledNotificationId = storedId;
+    }
     if (endMs != null) {
       final end = DateTime.fromMillisecondsSinceEpoch(endMs);
       final now = DateTime.now();
@@ -155,6 +184,14 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> {
         }
       }
     }
+  }
+
+  Future<void> _tryFlushPendingSlack() async {
+    // Delegate retry logic to SlackRetryService using the domain adapter from providers
+    try {
+      final adapter = ref.read(domainAdapterProvider);
+      await SlackRetryService.flushWithAdapter(adapter);
+    } catch (_) {}
   }
 
   @override

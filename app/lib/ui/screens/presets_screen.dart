@@ -42,27 +42,5 @@ class _PresetsScreenState extends ConsumerState<PresetsScreen> {
       body: presets.isEmpty
           ? const Center(child: Text('保存されたプリセットはありません'))
           : ListView.separated(
-              itemCount: presets.length,
+              export 'tabs/tab_presets.dart';
               separatorBuilder: (_, __) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                final p = presets[index];
-                final label = p.label ?? 'Preset';
-                return ListTile(
-                  title: Text(label),
-                  subtitle: Text('${p.durationMinutes} 分'),
-                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    IconButton(
-                      icon: const Icon(Icons.play_arrow),
-                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RunTimerScreen(durationMinutes: p.durationMinutes, label: p.label))),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete),
-                      onPressed: () => _confirmDelete(p.id),
-                    ),
-                  ]),
-                );
-              },
-            ),
-    );
-  }
-}

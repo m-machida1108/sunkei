@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'create_timer_screen.dart';
-import 'presets_screen.dart';
+import 'tabs/tab_create.dart';
+import 'tabs/tab_presets.dart';
 import 'run_timer_screen.dart';
-import 'notification_settings_screen.dart';
-import 'templates_screen.dart';
+import 'tabs/settings/notification_settings.dart';
+import 'tabs/settings/templates.dart';
 import 'sequences_screen.dart';
 
 class HomeScreen extends StatefulWidget {
