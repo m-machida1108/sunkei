@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'tabs/tab_create.dart';
-import 'tabs/tab_presets.dart';
+import 'tabs/tab_create_sequence.dart';
+import 'tabs/tab_sequences.dart';
 // 'run_timer_screen.dart' is not referenced directly from this file.
 import 'tabs/settings/notification_settings.dart';
 import 'tabs/settings/templates.dart';
-import 'tabs/settings/sequences.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -17,12 +16,12 @@ class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
 
   late final List<Widget> _tabs = <Widget>[
-    CreateTimerScreen(onPresetSaved: _switchToPresets),
-    PresetsScreen(),
-    _SettingsHost(),
+    CreateSequenceTab(onSequenceSaved: _switchToSequences),
+    const SequencesTab(),
+    const _SettingsHost(),
   ];
 
-  void _switchToPresets() {
+  void _switchToSequences() {
     setState(() => _currentIndex = 1);
   }
 
@@ -61,11 +60,6 @@ class _SettingsHost extends StatelessWidget {
           title: const Text('メッセージテンプレート'),
           leading: const Icon(Icons.message),
           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TemplatesScreen())),
-        ),
-        ListTile(
-          title: const Text('シーケンス'),
-          leading: const Icon(Icons.list),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SequencesScreen())),
         ),
       ],
     );

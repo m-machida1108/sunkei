@@ -3,97 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import 'package:sunkei/mvp_priority/entities/sequence.dart';
 import '../../../state/providers.dart';
-import '../../sequence_runner_screen.dart';
-
-class SequencesScreen extends ConsumerWidget {
-  const SequencesScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final adapter = ref.read(domainAdapterProvider);
-    final sequences = adapter.listSequences();
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('シーケンス管理')),
-      body: sequences.isEmpty
-          ? const Center(child: Text('シーケンスがありません'))
-          : ListView.builder(
-              itemCount: sequences.length,
-              itemBuilder: (ctx, i) {
-                final seq = sequences[i];
-                return ListTile(
-                  title: Text(seq.label),
-                  subtitle: Text('${seq.steps.length} ステップ'),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.play_arrow),
-                        onPressed: () {
-                          Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => SequenceRunnerScreen(sequence: seq),
-                          ));
-                        },
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.edit),
-                        onPressed: () {
-                          Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => EditSequenceScreen(sequence: seq),
-                          ));
-                        },
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.delete),
-                        onPressed: () async {
-                          final confirm = await showDialog<bool>(
-                            context: context,
-                            builder: (_) => AlertDialog(
-                              title: const Text('削除確認'),
-                              content: Text('${seq.label} を削除しますか?'),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.of(context).pop(false),
-                                  child: const Text('キャンセル'),
-                                ),
-                                TextButton(
-                                  onPressed: () => Navigator.of(context).pop(true),
-                                  child: const Text('削除'),
-                                ),
-                              ],
-                            ),
-                          );
-                          if (confirm == true) {
-                            if (!context.mounted) return;
-                            adapter.removeSequence(seq.id);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('シーケンスを削除しました')),
-                            );
-                            // Rebuild parent
-                            (context as Element).markNeedsBuild();
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => const EditSequenceScreen(),
-          ));
-        },
-        child: const Icon(Icons.add),
-      ),
-    );
-  }
-}
 
 class EditSequenceScreen extends ConsumerStatefulWidget {
   final Sequence? sequence;
-  const EditSequenceScreen({super.key, this.sequence});
+  final VoidCallback? onSaved;
+  const EditSequenceScreen({super.key, this.sequence, this.onSaved});
 
   @override
   ConsumerState<EditSequenceScreen> createState() => _EditSequenceScreenState();
@@ -177,7 +91,10 @@ class _EditSequenceScreenState extends ConsumerState<EditSequenceScreen> {
           const SnackBar(content: Text('シーケンスを更新しました')),
         );
       }
-      Navigator.of(context).pop();
+      widget.onSaved?.call();
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('保存に失敗しました: $e')),
