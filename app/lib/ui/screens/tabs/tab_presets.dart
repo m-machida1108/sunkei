@@ -47,13 +47,13 @@ class _PresetsScreenState extends ConsumerState<PresetsScreen> {
 							itemBuilder: (context, index) {
 								final p = presets[index];
 								final label = p.label ?? 'Preset';
-								return ListTile(
+																return ListTile(
 									title: Text(label),
-									subtitle: Text('${p.durationMinutes} 分'),
+																	subtitle: Text('${p.durationMinutes} 分' + (p.messageTemplateId != null ? ' ・ テンプレID: ${p.messageTemplateId}' : '')),
 									trailing: Row(mainAxisSize: MainAxisSize.min, children: [
 										IconButton(
 											icon: const Icon(Icons.play_arrow),
-											onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RunTimerScreen(durationMinutes: p.durationMinutes, label: p.label))),
+																			onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RunTimerScreen(durationMinutes: p.durationMinutes, label: p.label, messageTemplateId: p.messageTemplateId))),
 										),
 										IconButton(
 											icon: const Icon(Icons.delete),

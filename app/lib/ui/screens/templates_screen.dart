@@ -1,4 +1,15 @@
-export 'tabs/settings/templates.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../state/providers.dart';
+import 'package:sunkei/mvp_priority/notification/message_template.dart';
+
+class TemplatesScreen extends ConsumerStatefulWidget {
+  const TemplatesScreen({super.key});
+
+  @override
+  ConsumerState<TemplatesScreen> createState() => _TemplatesScreenState();
+}
+
 class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
   void _showEditor({MessageTemplate? existing}) {
     final id = existing?.id ?? ref.read(uuidProvider).v4();

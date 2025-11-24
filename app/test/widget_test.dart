@@ -5,7 +5,8 @@
 // gestures. You can also use WidgetTester to find child widgets in the widget
 // tree, read text, and verify that the values of widget properties are correct.
 
-import 'package:flutter/material.dart';
+// import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:sunkei_app/main.dart';
@@ -13,9 +14,11 @@ import 'package:sunkei_app/main.dart';
 void main() {
   testWidgets('Counter increments smoke test', (WidgetTester tester) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(const SunkeiApp());
+    await tester.pumpWidget(const ProviderScope(child: SunkeiApp()));
 
-    // Verify that the app shows the title
-    expect(find.text('Sunkei'), findsOneWidget);
+    // Verify that bottom tabs (Japanese labels) are present
+    expect(find.text('作る'), findsWidgets);
+    expect(find.text('計る'), findsWidgets);
+    expect(find.text('設定'), findsWidgets);
   });
 }

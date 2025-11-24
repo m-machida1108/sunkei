@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'tabs/tab_create.dart';
 import 'tabs/tab_presets.dart';
-import 'run_timer_screen.dart';
+// 'run_timer_screen.dart' is not referenced directly from this file.
 import 'tabs/settings/notification_settings.dart';
 import 'tabs/settings/templates.dart';
-import 'sequences_screen.dart';
+import 'tabs/settings/sequences.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -16,11 +16,15 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
 
-  static const List<Widget> _tabs = <Widget>[
-    CreateTimerScreen(),
+  late final List<Widget> _tabs = <Widget>[
+    CreateTimerScreen(onPresetSaved: _switchToPresets),
     PresetsScreen(),
     _SettingsHost(),
   ];
+
+  void _switchToPresets() {
+    setState(() => _currentIndex = 1);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _SettingsHost extends StatelessWidget {
-  const _SettingsHost({super.key});
+  const _SettingsHost();
 
   @override
   Widget build(BuildContext context) {

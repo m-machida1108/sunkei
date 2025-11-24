@@ -3,11 +3,13 @@ class TimerPreset {
   final String? label;
   final int durationMinutes;
   final DateTime createdAt;
+  final String? messageTemplateId;
 
   TimerPreset({
     required this.id,
     required this.durationMinutes,
     this.label,
+    this.messageTemplateId,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now() {
     _validate();
@@ -23,6 +25,7 @@ class TimerPreset {
         'id': id,
         'label': label,
         'durationMinutes': durationMinutes,
+      'messageTemplateId': messageTemplateId,
         'createdAt': createdAt.toIso8601String(),
       };
 }

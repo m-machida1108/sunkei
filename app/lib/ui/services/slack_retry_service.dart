@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sunkei/mvp_priority/notification/message_template.dart';
 import 'package:sunkei/retry_policy.dart';
 import 'package:sunkei_app/ui/services/domain_adapter.dart';
 
@@ -10,7 +11,7 @@ class SlackRetryService {
 
   /// Attempt to flush pending Slack entry using the provided [adapter].
   /// Returns true if flushed (sent and cleared), false otherwise.
-  static Future<bool> flushWithAdapter(DomainAdapter adapter) async {
+  static Future<bool> flushWithAdapter(DomainAdapter adapter, {MessageTemplate? Function(dynamic raw)? resolveTemplate}) async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString('sunkei_pending_slack');
     if (raw == null) return false;
@@ -19,6 +20,7 @@ class SlackRetryService {
     final Map<String, dynamic> event = Map<String, dynamic>.from(stored['event']);
     final int attempts = (stored['attempts'] ?? 0) as int;
     final int? nextAttemptAtMs = stored['nextAttemptAt'] == null ? null : (stored['nextAttemptAt'] as int);
+    final tmpl = resolveTemplate != null ? resolveTemplate(stored['template']) : null;
 
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     if (nextAttemptAtMs != null && nowMs < nextAttemptAtMs) {
@@ -27,7 +29,7 @@ class SlackRetryService {
     }
 
     try {
-      await adapter.notifyForTimerEvent(event);
+      await adapter.notifyForTimerEvent(event, template: tmpl);
       // success: clear stored pending and related keys
       await prefs.remove('sunkei_pending_slack');
       await prefs.remove('sunkei_notification_id');

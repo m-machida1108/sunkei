@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../state/providers.dart';
-import 'package:sunkei/mvp_priority/notification/notification_setting.dart';
+import 'dart:core';
 
 class NotificationSettingsScreen extends ConsumerStatefulWidget {
 	const NotificationSettingsScreen({super.key});
@@ -11,10 +11,10 @@ class NotificationSettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _NotificationSettingsScreenState extends ConsumerState<NotificationSettingsScreen> {
-	final _formKey = GlobalKey<FormState>();
-	final _webhookController = TextEditingController();
-	bool _enableLocal = true;
-	bool _enableSlack = false;
+  final _formKey = GlobalKey<FormState>();
+  final _webhookController = TextEditingController();
+  bool _enableLocal = true;
+  bool _enableSlack = false;
 
 	@override
 	void initState() {
@@ -32,15 +32,34 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
 		});
 	}
 
+	bool _isValidWebhook(String input) {
+		final trimmed = input.trim();
+		if (trimmed.isEmpty) return false;
+		final uri = Uri.tryParse(trimmed);
+		if (uri == null) return false;
+		if (!(uri.scheme == 'http' || uri.scheme == 'https')) return false;
+		if (uri.host.isEmpty) return false;
+		return true;
+	}
+
 	Future<void> _save() async {
 		if (!_formKey.currentState!.validate()) return;
 		final adapter = ref.read(domainAdapterProvider);
-		if (_enableSlack) {
-			await adapter.saveSlackWebhook('default', _webhookController.text);
-		} else {
-			await adapter.saveSlackWebhook('default', '');
+		try {
+			if (_enableSlack) {
+				final value = _webhookController.text.trim();
+				if (!_isValidWebhook(value)) {
+					ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Slack webhook の URL を確認してください')));
+					return;
+				}
+				await adapter.saveSlackWebhook('default', value);
+			} else {
+				await adapter.saveSlackWebhook('default', '');
+			}
+			ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('通知設定を保存しました')));
+		} catch (e) {
+			ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('保存に失敗しました: $e')));
 		}
-		ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('通知設定を保存しました')));
 	}
 
 	@override
@@ -72,11 +91,12 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
 							),
 							TextFormField(
 								controller: _webhookController,
-								decoration: const InputDecoration(labelText: 'Slack webhook URL'),
+								enabled: _enableSlack,
+								decoration: const InputDecoration(labelText: 'Slack Webhook URL'),
 								validator: (v) {
 									if (_enableSlack) {
-										if (v == null || v.isEmpty) return 'Webhook URL を入力してください';
-										if (!v.startsWith('http://') && !v.startsWith('https://')) return 'http:// または https:// で始まる必要があります';
+										final value = v?.trim() ?? '';
+										if (!_isValidWebhook(value)) return '有効な URL (http/https) を入力してください';
 									}
 									return null;
 								},

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sunkei/mvp_priority/notification/message_template.dart';
 import '../state/providers.dart';
 import '../services/notification_service.dart';
 import '../services/slack_retry_service.dart';
@@ -11,8 +12,9 @@ import '../services/slack_retry_service.dart';
 class RunTimerScreen extends ConsumerStatefulWidget {
   final int durationMinutes;
   final String? label;
+  final String? messageTemplateId;
 
-  const RunTimerScreen({super.key, required this.durationMinutes, this.label});
+  const RunTimerScreen({super.key, required this.durationMinutes, this.label, this.messageTemplateId});
 
   @override
   ConsumerState<RunTimerScreen> createState() => _RunTimerScreenState();
@@ -96,20 +98,33 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> with WidgetsBin
 
   Future<void> _onFinished() async {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('タイマーが終了しました')));
-    // clear persisted schedule
-    await _clearScheduled();
 
     final adapter = ref.read(domainAdapterProvider);
     final event = {'label': widget.label ?? '', 'duration': widget.durationMinutes};
+    bool slackOk = true;
     try {
-      final results = await adapter.notifyForTimerEvent(event);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('通知を送信しました: ${results.toString()}')));
+      final tmpl = _resolveTemplateById(widget.messageTemplateId);
+      final results = await adapter.notifyForTimerEvent(event, template: tmpl);
+      slackOk = results['slack'] == true || !results.containsKey('slack');
+      if (slackOk) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('通知を送信しました')));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Slack 送信に失敗しました。後で再試行します')));
+      }
     } catch (e) {
+      slackOk = false;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('通知の送信に失敗しました: $e')));
-      // If send failed, persist pending for retry on resume
-      final prefs = await SharedPreferences.getInstance();
-      final stored = {'event': event, 'attempts': 0, 'nextAttemptAt': null};
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    if (!slackOk) {
+      // Persist pending for retry on resume
+      final stored = {'event': event, 'template': _templateJson(widget.messageTemplateId), 'attempts': 0, 'nextAttemptAt': null};
       await prefs.setString('sunkei_pending_slack', jsonEncode(stored));
+      // Clear running/notification but keep pending
+      await _clearScheduled(keepPending: true);
+    } else {
+      await _clearScheduled();
     }
   }
 
@@ -118,7 +133,7 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> with WidgetsBin
     final end = DateTime.now().add(Duration(seconds: _remainingSeconds));
     await prefs.setInt('sunkei_running_end', end.millisecondsSinceEpoch);
     final event = {'label': widget.label ?? '', 'duration': widget.durationMinutes};
-    final stored = {'event': event, 'attempts': 0, 'nextAttemptAt': null};
+    final stored = {'event': event, 'template': _templateJson(widget.messageTemplateId), 'attempts': 0, 'nextAttemptAt': null};
     await prefs.setString('sunkei_pending_slack', jsonEncode(stored));
 
     // init notification plugin if needed
@@ -134,10 +149,12 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> with WidgetsBin
     );
   }
 
-  Future<void> _clearScheduled() async {
+  Future<void> _clearScheduled({bool keepPending = false}) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('sunkei_running_end');
-    await prefs.remove('sunkei_pending_slack');
+    if (!keepPending) {
+      await prefs.remove('sunkei_pending_slack');
+    }
     final storedId = prefs.getInt('sunkei_notification_id');
     if (storedId != null) {
       try {
@@ -177,8 +194,10 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> with WidgetsBin
         if (pending != null) {
           try {
             final adapter = ref.read(domainAdapterProvider);
-            final event = Map<String, dynamic>.from(jsonDecode(pending));
-            await adapter.notifyForTimerEvent(event);
+            final stored = Map<String, dynamic>.from(jsonDecode(pending));
+            final event = Map<String, dynamic>.from(stored['event']);
+            final tmpl = _templateFromStored(stored['template']);
+            await adapter.notifyForTimerEvent(event, template: tmpl);
           } catch (_) {}
           await _clearScheduled();
         }
@@ -190,8 +209,35 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> with WidgetsBin
     // Delegate retry logic to SlackRetryService using the domain adapter from providers
     try {
       final adapter = ref.read(domainAdapterProvider);
-      await SlackRetryService.flushWithAdapter(adapter);
+      await SlackRetryService.flushWithAdapter(adapter, resolveTemplate: _templateFromStored);
     } catch (_) {}
+  }
+
+  Map<String, dynamic>? _templateJson(String? id) {
+    if (id == null) return null;
+    final templates = ref.read(templatesProvider);
+    final found = templates.where((t) => t.id == id).toList();
+    if (found.isEmpty) return null;
+    return {'id': id, 'template': found.first.template};
+  }
+
+  MessageTemplate? _resolveTemplateById(String? id) {
+    if (id == null) return null;
+    final templates = ref.read(templatesProvider);
+    final found = templates.where((t) => t.id == id).toList();
+    if (found.isEmpty) return null;
+    return found.first;
+  }
+
+  MessageTemplate? _templateFromStored(dynamic raw) {
+    if (raw is Map<String, dynamic>) {
+      final id = raw['id']?.toString();
+      final txt = raw['template']?.toString();
+      if (id != null && txt != null) {
+        return MessageTemplate(id: id, template: txt);
+      }
+    }
+    return null;
   }
 
   @override

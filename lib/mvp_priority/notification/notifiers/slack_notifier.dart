@@ -1,17 +1,26 @@
 import '../notification_service.dart';
+import 'package:http/http.dart' as http;
 
+/// HTTP-based Slack notifier (Incoming Webhook).
+/// Sends JSON payload {"text": request.body}. Returns true on 2xx response.
 class SlackNotifier implements NotificationService {
   SlackNotifier();
 
   @override
   Future<bool> send(NotificationRequest request) async {
-    // Minimal, test-friendly implementation:
-    // If a webhook URL exists in meta and looks like HTTP(S), consider it success.
     final meta = request.meta;
     final url = meta != null ? meta['webhook']?.toString() : null;
-    if (url == null) return Future.value(false);
-    if (!url.startsWith('http://') && !url.startsWith('https://')) return Future.value(false);
-    // In a real implementation we would perform an HTTP POST here.
-    return Future.value(true);
+    if (url == null) return false;
+    if (!url.startsWith('http://') && !url.startsWith('https://')) return false;
+    try {
+      final resp = await http.post(Uri.parse(url),
+          headers: {'Content-Type': 'application/json'},
+          body: '{"text":"${_escape(request.body)}"}');
+      return resp.statusCode >= 200 && resp.statusCode < 300;
+    } catch (_) {
+      return false;
+    }
   }
+
+  String _escape(String s) => s.replaceAll('"', '\\"');
 }

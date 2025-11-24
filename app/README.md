@@ -1,53 +1,52 @@
-# Sunkei (app)
+# Sunkei App
 
-このフォルダは Sunkei アプリの Flutter UI 部分です。ここではローカル通知や Slack webhook の設定、実機での確認手順を簡潔にまとめます。
+Sunkei は、タイマー完了をローカル通知と Slack に知らせる Flutter アプリです。タブ（作る / 計る / 設定）でプリセット作成・実行・通知/Slack設定・メッセージテンプレート管理が可能です。
 
-前提
-- Flutter SDK がインストールされ、`flutter` コマンドが利用可能であること。
-- Android エミュレータまたは iOS シミュレータ / 実機がセットアップされていること。
+## 要件
+- Flutter 3.22+ / Dart 3.4+
+- iOS / Android 実機またはエミュレータ
 
-依存関係取得
-```bash
-cd app
-flutter pub get
-```
-
-テスト
-```bash
-flutter test -r expanded
-```
-
-通知（ローカル通知）
-- Android / iOS ともにユーザー許可が必要です。アプリ起動後に通知の許可を求めるダイアログはプラグイン側で出せます。
-- Android: `AndroidManifest.xml` に通知チャネル設定や権限を追加してください（通常は自動で動作しますが、カスタム要件がある場合は確認してください）。
-
-Slack webhook 設定
-- 設定画面（設定 → Slack webhook）で webhook URL を保存できます。
-- 端末から直接送信しますが、iOS のバックグラウンド制約により送信が保証されないため、重要通知はサーバー経由の送信を推奨します。
-
-バックグラウンド動作について
-- タイマーは終了時刻（endTime）ベースで管理します。アプリが復帰した際に残り時間を再計算します。
-- 終了時はローカル通知をスケジュールします（`flutter_local_notifications` を使用）。通知は `sunkei_notification_id` で追跡・キャンセルします。
-- Slack 通知は失敗した場合にローカルにキュー保存し、アプリ復帰時に再試行します（最大試行回数とバックオフを適用）。
-
-デバッグと注意点
-- エミュレータでは通知の挙動が実機と異なる場合があります。実機での確認を推奨します。
-- 通知が表示されない場合、端末の通知設定やアプリの権限を確認してください。
-
-問題があれば `test` を実行して失敗箇所を確認し、該当コードを調整してください。
-# sunkei App (UI scaffold)
-
-Minimal Flutter scaffold for the `sunkei` project UI.
-
-Quick start
-
-1. Install Flutter SDK: https://flutter.dev/docs/get-started/install
-2. From repository root run:
-
-```bash
+## セットアップ & 実行
+```sh
 cd app
 flutter pub get
 flutter run
 ```
 
-This is a minimal scaffold. The UI will be wired to the domain in `lib/mvp_priority/` later.
+## テスト
+```sh
+cd app
+flutter test -r expanded
+```
+
+## 機能
+- 作る: 分数・任意ラベル・任意テンプレートを持つタイマープリセット作成。
+- 計る: プリセット一覧→開始。endTime ベースでバックグラウンド継続。終了時に通知。
+- 設定: Slack Webhook / ローカル通知 ON/OFF、テンプレート CRUD。
+- Slack 送信失敗時は永続キュー＋指数バックオフ再試行。
+
+## 通知とパーミッション
+- Android 13+: 通知権限を起動時リクエスト。
+- Android 12+/14+: 正確なアラーム (`SCHEDULE_EXACT_ALARM`) を使用。不可の場合は近似スケジュールにフォールバック。
+- iOS: 通知許可ダイアログで許可が必要。
+
+## Slack 通知
+- 設定画面で Webhook URL を保存（形式バリデーションあり）。
+- 送信 2xx 以外 / 例外時は `sunkei_pending_slack` に保存し後で再試行。
+- テンプレートを選択してメッセージ本文に反映。
+
+## メッセージテンプレート
+- 複数行定義可。プリセット作成時に選択→完了通知（ローカル/Slack）へ適用。
+
+## 既知の注意点
+- Android 14 で正確アラーム権限がオフ：通知遅延の可能性。
+- ネットワーク断続時：Slack再試行はアプリ起動中のみ。長期欠落時は手動送信検討。
+
+## 繰り返し(Repeat) 仕様案
+詳述: `docs/construction/mvp_priority/components/repeat_setting.md`
+1. Preset拡張方式: `repeatCount` / `repeatIntervalMinutes` を追加し連続実行。
+2. Sequence推奨方式: 既存シーケンス管理機能を活用し柔軟なステップ構成。
+推奨: Sequence方式（柔軟性・拡張性）。簡易UIニーズが高まれば方式1を追加実装。
+
+## ライセンス
+リポジトリルートの `README.md` 参照。
