@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/domain_adapter.dart';
 import 'package:sunkei/mvp_priority/storage/secure_store.dart';
 import 'package:sunkei/mvp_priority/repositories/notification_repository.dart';
-import 'package:sunkei/mvp_priority/repositories/timer_collection.dart';
 import 'package:sunkei/mvp_priority/orchestrator/notification_coordinator.dart';
 import 'package:sunkei/mvp_priority/notification/notifiers/slack_notifier.dart';
 import 'package:sunkei/mvp_priority/notification/notifiers/local_notifier.dart';
@@ -15,8 +14,6 @@ final secureStoreProvider = Provider<SecureStore>((_) => InMemorySecureStore());
 
 final notificationRepositoryProvider = Provider<NotificationRepository>((ref) => InMemoryNotificationRepository(ref.read(secureStoreProvider)));
 
-final timerCollectionProvider = Provider<TimerCollection>((_) => InMemoryTimerCollection());
-
 final slackNotifierProvider = Provider((_) => SlackNotifier());
 final localNotifierProvider = Provider((_) => LocalNotifier());
 
@@ -26,7 +23,6 @@ final notificationCoordinatorProvider = Provider<NotificationCoordinator>((ref) 
 final appTitleProvider = Provider<String>((_) => 'Sunkei');
 
 final domainAdapterProvider = Provider<DomainAdapter>((ref) => DomainAdapter(
-			collection: ref.read(timerCollectionProvider),
 			notificationRepository: ref.read(notificationRepositoryProvider),
 			secureStore: ref.read(secureStoreProvider),
 		));
