@@ -5,9 +5,9 @@
 # IDEs (https://dart.dev/tools#ides-and-editors). The analyzer can also be
 # invoked from the command line by running `flutter analyze`.
 
-# The following line activates a set of recommended lints for Flutter apps,
-# packages, and plugins designed to encourage good coding practices.
-include: package:flutter_lints/flutter.yaml
+# The project does not require the external flutter_lints include in this workspace.
+# If you want the shared Flutter lint rules, add `flutter_lints` to dev_dependencies
+# and restore the include line. For now we use a minimal local ruleset.
 
 linter:
   # The lint rules applied to this project can be customized in the

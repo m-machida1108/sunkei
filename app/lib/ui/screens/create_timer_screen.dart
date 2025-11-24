@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uuid/uuid.dart';
 import '../state/providers.dart';
 import 'package:sunkei/mvp_priority/entities/timer_preset.dart';
 
@@ -27,48 +26,51 @@ class _CreateTimerScreenState extends ConsumerState<CreateTimerScreen> {
     if (!_formKey.currentState!.validate()) return;
     final minutes = int.parse(_minutesController.text);
     final label = _labelController.text.isEmpty ? null : _labelController.text;
-    final id = const Uuid().v4();
+    final id = ref.read(uuidProvider).v4();
     final preset = TimerPreset(id: id, durationMinutes: minutes, label: label);
-    try {
-      final adapter = ref.read(domainAdapterProvider);
-      adapter.addPreset(preset);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Preset saved')));
+    final adapter = ref.read(domainAdapterProvider);
+    adapter.addPreset(preset);
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('プリセットを保存しました')));
+    // If this screen was pushed onto the Navigator, pop it. If it's a tab host, just clear the form.
+    if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to save preset: $e')));
+    } else {
+      setState(() {
+        _minutesController.clear();
+        _labelController.clear();
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Create Timer Preset')),
+      appBar: AppBar(title: const Text('プリセットを作成')),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Form(
           key: _formKey,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(
-                controller: _labelController,
-                decoration: const InputDecoration(labelText: 'Label (optional)'),
-              ),
-              const SizedBox(height: 12),
               TextFormField(
                 controller: _minutesController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Duration (minutes, 1-60)'),
-                validator: (v) {
-                  if (v == null || v.isEmpty) return 'Enter minutes';
-                  final n = int.tryParse(v);
-                  if (n == null) return 'Enter a number';
-                  if (n < 1 || n > 60) return 'Must be between 1 and 60';
-                  return null;
-                },
+                decoration: const InputDecoration(labelText: '分単位（例: 25）'),
+                validator: (v) => (v == null || v.isEmpty) ? '分数を入力してください' : null,
               ),
-              const SizedBox(height: 20),
-              ElevatedButton(onPressed: _savePreset, child: const Text('Save')),
+              TextFormField(
+                controller: _labelController,
+                decoration: const InputDecoration(labelText: 'ラベル（任意）'),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  ElevatedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('キャンセル')),
+                  const SizedBox(width: 12),
+                  ElevatedButton(onPressed: _savePreset, child: const Text('保存')),
+                ],
+              )
             ],
           ),
         ),

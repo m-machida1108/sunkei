@@ -1,9 +1,10 @@
 name: sunkei_app
 description: Minimal Flutter UI scaffold for the sunkei project (mvp_priority)
+publish_to: none
 version: 0.1.0
 environment:
-  sdk: '>=2.18.0 <4.0.0'
-  flutter: '>=3.0.0'
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: '>=3.10.0'
 
 dependencies:
   flutter:
@@ -12,6 +13,8 @@ dependencies:
   sunkei:
     path: ../
   uuid: ^3.0.0
+  flutter_local_notifications: ^19.5.0
+  shared_preferences: ^2.0.0
 
 dev_dependencies:
   flutter_test:

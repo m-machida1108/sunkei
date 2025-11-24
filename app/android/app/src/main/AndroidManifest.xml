@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Internet permission for Slack webhook POST requests -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Exact alarm permission for precise timer notifications on Android 12+ -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <application
         android:label="sunkei_app"
         android:name="${applicationName}"

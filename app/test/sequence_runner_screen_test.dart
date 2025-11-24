@@ -17,24 +17,24 @@ void main() {
 
     await tester.pumpWidget(ProviderScope(child: MaterialApp(home: SequenceRunnerScreen(sequence: seq))));
 
-    // initial display shows step 1 and 01:00
-    expect(find.textContaining('Step 1'), findsOneWidget);
+    // initial display shows step 1 and 01:00 (日本語表示)
+    expect(find.textContaining('ステップ 1'), findsOneWidget);
     expect(find.text('01:00'), findsOneWidget);
 
-    // Start and fast-forward first step
-    await tester.tap(find.text('Start'));
+    // Start and fast-forward first step (日本語ボタン)
+    await tester.tap(find.text('開始'));
     await tester.pump();
     await tester.pump(const Duration(minutes: 1));
     await tester.pumpAndSettle();
 
-    // Should proceed to step 2
-    expect(find.textContaining('Step 2'), findsOneWidget);
+    // Should proceed to step 2 (日本語)
+    expect(find.textContaining('ステップ 2'), findsOneWidget);
 
     // Fast-forward step 2
     await tester.pump(const Duration(minutes: 1));
     await tester.pumpAndSettle();
 
-    // Sequence finished should show a snackbar
-    expect(find.textContaining('Sequence finished'), findsWidgets);
+    // Sequence finished should show a snackbar (日本語)
+    expect(find.textContaining('シーケンスが終了しました'), findsWidgets);
   });
 }

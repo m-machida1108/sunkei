@@ -13,6 +13,8 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Enable core library desugaring required by some plugins (e.g. newer notification libraries)
+        isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
@@ -41,4 +43,9 @@ android {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Required for core library desugaring (e.g. java.time APIs on older Android runtimes)
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

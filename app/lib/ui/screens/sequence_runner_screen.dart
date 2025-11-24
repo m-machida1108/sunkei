@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sunkei/mvp_priority/entities/sequence.dart';
+import 'package:sunkei/mvp_priority/notification/message_template.dart';
 import '../state/providers.dart';
+import '../services/notification_service.dart';
 
 class SequenceRunnerScreen extends ConsumerStatefulWidget {
   final Sequence sequence;
@@ -19,6 +23,10 @@ class _SequenceRunnerScreenState extends ConsumerState<SequenceRunnerScreen> {
   late int _remainingSeconds;
   late int _totalSeconds;
   bool _running = false;
+  DateTime? _endTime;
+  static const _keyRunning = 'sunkei_sequence_running';
+  static const _keyNotificationId = 'sunkei_sequence_notification_id';
+  int _notificationId = 1002;
 
   @override
   void initState() {
@@ -36,6 +44,7 @@ class _SequenceRunnerScreenState extends ConsumerState<SequenceRunnerScreen> {
       _totalSeconds = 0;
       _remainingSeconds = 0;
     }
+    _restoreIfScheduled();
   }
 
   void _setStep(SequenceStep step) {
@@ -47,12 +56,17 @@ class _SequenceRunnerScreenState extends ConsumerState<SequenceRunnerScreen> {
   void dispose() {
     _ticker?.cancel();
     widget.sequence.stop();
+    _cancelNotification();
     super.dispose();
   }
 
   void _start() {
     if (_running) return;
-    setState(() => _running = true);
+    setState(() {
+      _running = true;
+      _endTime = DateTime.now().add(Duration(seconds: _remainingSeconds));
+    });
+    _scheduleForBackground();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
   }
 
@@ -63,15 +77,22 @@ class _SequenceRunnerScreenState extends ConsumerState<SequenceRunnerScreen> {
 
   void _resume() {
     if (_running) return;
-    setState(() => _running = true);
+    setState(() {
+      _running = true;
+      _endTime = DateTime.now().add(Duration(seconds: _remainingSeconds));
+    });
+    _scheduleForBackground();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
   }
 
   void _stop() {
     _ticker?.cancel();
+    _cancelNotification();
+    _clearPersistence();
     setState(() {
       _running = false;
       _remainingSeconds = _totalSeconds;
+      _endTime = null;
     });
   }
 
@@ -86,12 +107,14 @@ class _SequenceRunnerScreenState extends ConsumerState<SequenceRunnerScreen> {
   }
 
   Future<void> _onStepFinished() async {
+    _cancelNotification();
     // Notify for step finish
     final adapter = ref.read(domainAdapterProvider);
     final step = widget.sequence.currentStep;
     if (step != null) {
-      final event = {'label': widget.sequence.label, 'duration': step.durationMinutes};
-      await adapter.notifyForTimerEvent(event);
+      final template = step.messageTemplateId != null ? _resolveTemplateById(step.messageTemplateId!) : null;
+      final event = {'label': step.label ?? widget.sequence.label, 'duration': step.durationMinutes};
+      await adapter.notifyForTimerEvent(event, template: template);
     }
 
     // Move to next
@@ -99,10 +122,9 @@ class _SequenceRunnerScreenState extends ConsumerState<SequenceRunnerScreen> {
     final next = widget.sequence.currentStep;
     if (next == null) {
       // sequence finished
+      _clearPersistence();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sequence finished')));
-        // Do not auto-pop here so tests can observe the snackbar.
-        // Navigation can be handled by the caller if desired.
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('シーケンスが終了しました')));
       }
       return;
     }
@@ -120,20 +142,86 @@ class _SequenceRunnerScreenState extends ConsumerState<SequenceRunnerScreen> {
     return '$m:$s';
   }
 
+  Future<void> _scheduleForBackground() async {
+    if (_endTime == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    final state = jsonEncode({
+      'sequenceId': widget.sequence.id,
+      'currentIndex': _currentIndex,
+      'endTime': _endTime!.millisecondsSinceEpoch,
+    });
+    await prefs.setString(_keyRunning, state);
+    final step = widget.sequence.currentStep;
+    final label = step?.label ?? widget.sequence.label;
+    await NotificationService.instance.scheduleNotification(
+      id: _notificationId,
+      title: 'シーケンス完了',
+      body: '$label が完了しました',
+      scheduledDate: _endTime!,
+    );
+    await prefs.setInt(_keyNotificationId, _notificationId);
+  }
+
+  Future<void> _restoreIfScheduled() async {
+    final prefs = await SharedPreferences.getInstance();
+    final stored = prefs.getString(_keyRunning);
+    if (stored == null) return;
+    final data = jsonDecode(stored) as Map<String, dynamic>;
+    final end = DateTime.fromMillisecondsSinceEpoch(data['endTime'] as int);
+    final now = DateTime.now();
+    if (end.isBefore(now)) {
+      // already finished
+      _clearPersistence();
+      return;
+    }
+    final remaining = end.difference(now).inSeconds;
+    setState(() {
+      _remainingSeconds = remaining;
+      _endTime = end;
+      _running = true;
+    });
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+  }
+
+  Future<void> _cancelNotification() async {
+    final prefs = await SharedPreferences.getInstance();
+    final nid = prefs.getInt(_keyNotificationId);
+    if (nid != null) {
+      await NotificationService.instance.cancel(nid);
+      await prefs.remove(_keyNotificationId);
+    }
+  }
+
+  Future<void> _clearPersistence() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_keyRunning);
+    await prefs.remove(_keyNotificationId);
+  }
+
+  MessageTemplate? _resolveTemplateById(String id) {
+    final templates = ref.read(templatesProvider);
+    try {
+      return templates.firstWhere((t) => t.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final step = widget.sequence.currentStep;
-    final progress = _totalSeconds == 0 ? 0.0 : 1.0 - (_remainingSeconds / _totalSeconds);
+    // Show remaining proportion on the gauge
+    final progress = _totalSeconds == 0 ? 0.0 : (_remainingSeconds / _totalSeconds);
     return Scaffold(
-      appBar: AppBar(title: Text('Sequence: ${widget.sequence.label}')),
+      appBar: AppBar(title: Text('シーケンス: ${widget.sequence.label}')),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
             if (step != null)
-              Text('Step ${_currentIndex + 1} of ${widget.sequence.steps.length}: ${step.type}', style: Theme.of(context).textTheme.titleLarge)
+              Text('ステップ ${_currentIndex + 1} / ${widget.sequence.steps.length}: ${step.type}', style: Theme.of(context).textTheme.titleLarge)
             else
-              Text('No current step', style: Theme.of(context).textTheme.titleLarge),
+              Text('現在のステップがありません', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 12),
             Text(_format(_remainingSeconds), style: Theme.of(context).textTheme.displayMedium),
             const SizedBox(height: 12),
@@ -141,13 +229,13 @@ class _SequenceRunnerScreenState extends ConsumerState<SequenceRunnerScreen> {
             const SizedBox(height: 24),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               if (!_running && _remainingSeconds == _totalSeconds)
-                ElevatedButton(onPressed: _start, child: const Text('Start'))
+                ElevatedButton(onPressed: _start, child: const Text('開始'))
               else if (_running)
-                ElevatedButton(onPressed: _pause, child: const Text('Pause'))
+                ElevatedButton(onPressed: _pause, child: const Text('一時停止'))
               else if (!_running && _remainingSeconds > 0)
-                ElevatedButton(onPressed: _resume, child: const Text('Resume')),
+                ElevatedButton(onPressed: _resume, child: const Text('再開')),
               const SizedBox(width: 12),
-              ElevatedButton(onPressed: _stop, child: const Text('Stop')),
+              ElevatedButton(onPressed: _stop, child: const Text('停止')),
             ])
           ],
         ),

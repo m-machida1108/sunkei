@@ -17,18 +17,18 @@ class _PresetsScreenState extends ConsumerState<PresetsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Delete preset'),
-        content: const Text('Are you sure you want to delete this preset?'),
+        title: const Text('プリセットを削除'),
+        content: const Text('このプリセットを削除してもよろしいですか？'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('Delete')),
+          TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('キャンセル')),
+          TextButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('削除')),
         ],
       ),
     );
-    if (ok == true) {
+      if (ok == true) {
       final adapter = ref.read(domainAdapterProvider);
       adapter.removePreset(id);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Preset deleted')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('プリセットを削除しました')));
       _reload();
     }
   }
@@ -38,31 +38,25 @@ class _PresetsScreenState extends ConsumerState<PresetsScreen> {
     final adapter = ref.read(domainAdapterProvider);
     final presets = adapter.listPresets();
     return Scaffold(
-      appBar: AppBar(title: const Text('Presets')),
+      appBar: AppBar(title: const Text('プリセット')),
       body: presets.isEmpty
-          ? const Center(child: Text('No presets saved'))
+          ? const Center(child: Text('保存されたプリセットはありません'))
           : ListView.separated(
               itemCount: presets.length,
               separatorBuilder: (_, __) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                final p = presets[index];
-                final label = p.label ?? 'Preset';
+              itemBuilder: (context, i) {
+                final p = presets[i];
                 return ListTile(
-                  title: Text(label),
-                  subtitle: Text('${p.durationMinutes} minutes'),
-                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    IconButton(
-                      icon: const Icon(Icons.play_arrow),
-                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RunTimerScreen(durationMinutes: p.durationMinutes, label: p.label))),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete),
-                      onPressed: () => _confirmDelete(p.id),
-                    ),
-                  ]),
+                  title: Text(p.label ?? 'プリセット ${p.id}'),
+                  subtitle: Text('${p.durationMinutes} 分'),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RunTimerScreen(durationMinutes: p.durationMinutes, label: p.label))),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete),
+                    onPressed: () => _confirmDelete(p.id),
+                  ),
                 );
               },
             ),
-    );
+      );
   }
 }
