@@ -2,9 +2,19 @@ import 'package:test/test.dart';
 import 'package:sunkei/mvp_priority/notification/notification_setting.dart';
 import 'package:sunkei/mvp_priority/notification/message_template.dart';
 import 'package:sunkei/mvp_priority/notification/slack_webhook.dart';
-import 'package:sunkei/mvp_priority/notification/notifiers/slack_notifier.dart';
-import 'package:sunkei/mvp_priority/notification/notifiers/local_notifier.dart';
+import 'package:sunkei/mvp_priority/notification/notification_service.dart';
 import 'package:sunkei/mvp_priority/orchestrator/notification_coordinator.dart';
+
+// Mock notifiers for testing
+class MockSlackNotifier implements NotificationService {
+  @override
+  Future<bool> send(NotificationRequest request) async => true;
+}
+
+class MockLocalNotifier implements NotificationService {
+  @override
+  Future<bool> send(NotificationRequest request) async => true;
+}
 
 void main() {
   group('NotificationSetting & Coordinator', () {
@@ -16,8 +26,8 @@ void main() {
       final timerEvent = {'label': 'Task', 'duration': 25};
 
       final coord = NotificationCoordinator(
-        slackNotifier: SlackNotifier(),
-        localNotifier: LocalNotifier(),
+        slackNotifier: MockSlackNotifier(),
+        localNotifier: MockLocalNotifier(),
       );
 
       final results = await coord.notifyForTimerEvent(setting, timerEvent, template);
@@ -29,7 +39,10 @@ void main() {
       final setting = NotificationSetting(id: 'n2', enableLocal: true, enableSlack: false);
       final template = MessageTemplate(id: 't2', template: 'X');
       final timerEvent = {'label': 'X', 'duration': 1};
-      final coord = NotificationCoordinator(slackNotifier: SlackNotifier(), localNotifier: LocalNotifier());
+      final coord = NotificationCoordinator(
+        slackNotifier: MockSlackNotifier(), 
+        localNotifier: MockLocalNotifier()
+      );
       final results = await coord.notifyForTimerEvent(setting, timerEvent, template);
       expect(results.containsKey('slack'), isFalse);
       expect(results['local'], isTrue);
