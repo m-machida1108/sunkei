@@ -8,6 +8,7 @@ import 'package:sunkei/mvp_priority/notification/message_template.dart';
 import '../state/providers.dart';
 import '../services/notification_service.dart';
 import '../services/slack_retry_service.dart';
+import '../services/background_slack_service.dart';
 
 class RunTimerScreen extends ConsumerStatefulWidget {
   final int durationMinutes;
@@ -147,6 +148,22 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> with WidgetsBin
       body: widget.label ?? 'タイマーが終了しました',
       scheduledDate: end,
     );
+    
+    // Schedule background Slack notification (Android only)
+    final adapter = ref.read(domainAdapterProvider);
+    final webhook = await adapter.loadSlackWebhook('default');
+    if (webhook != null) {
+      final tmpl = _resolveTemplateById(widget.messageTemplateId);
+      final eventForTemplate = {'label': widget.label ?? '', 'duration': widget.durationMinutes.toString()};
+      final message = tmpl?.render(eventForTemplate) ?? '${widget.label ?? "タイマー"}が終了しました (${widget.durationMinutes}分)';
+      
+      await BackgroundSlackService.scheduleSlackNotification(
+        scheduledTime: end,
+        webhookUrl: webhook.url,
+        message: message,
+        notificationId: id,
+      );
+    }
   }
 
   Future<void> _clearScheduled({bool keepPending = false}) async {

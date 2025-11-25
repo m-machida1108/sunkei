@@ -8,6 +8,7 @@ import 'package:sunkei/mvp_priority/entities/sequence.dart';
 import 'package:sunkei/mvp_priority/notification/message_template.dart';
 import '../state/providers.dart';
 import '../services/notification_service.dart';
+import '../services/background_slack_service.dart';
 
 class SequenceRunnerScreen extends ConsumerStatefulWidget {
   final Sequence sequence;
@@ -160,6 +161,23 @@ class _SequenceRunnerScreenState extends ConsumerState<SequenceRunnerScreen> {
       scheduledDate: _endTime!,
     );
     await prefs.setInt(_keyNotificationId, _notificationId);
+    
+    // Schedule background Slack notification (Android only)
+    final adapter = ref.read(domainAdapterProvider);
+    final webhook = await adapter.loadSlackWebhook('default');
+    if (webhook != null) {
+      final templateId = step?.messageTemplateId;
+      final template = templateId != null ? _resolveTemplateById(templateId) : null;
+      final eventData = {'label': label, 'duration': (step?.durationMinutes ?? 0).toString()};
+      final message = template?.render(eventData) ?? '$label が完了しました';
+      
+      await BackgroundSlackService.scheduleSlackNotification(
+        scheduledTime: _endTime!,
+        webhookUrl: webhook.url,
+        message: message,
+        notificationId: _notificationId,
+      );
+    }
   }
 
   Future<void> _restoreIfScheduled() async {
