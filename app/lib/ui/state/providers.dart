@@ -1,16 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../services/domain_adapter.dart';
 import 'package:sunkei/mvp_priority/storage/secure_store.dart';
+import '../../storage/flutter_secure_store_adapter.dart';
 import 'package:sunkei/mvp_priority/repositories/notification_repository.dart';
 import 'package:sunkei/mvp_priority/orchestrator/notification_coordinator.dart';
 import 'package:sunkei/mvp_priority/notification/notifiers/slack_notifier.dart';
 import 'package:sunkei/mvp_priority/notification/notifiers/local_notifier.dart';
 import 'templates_notifier.dart';
+import 'sequences_notifier.dart';
 import 'package:uuid/uuid.dart';
 import 'package:sunkei/mvp_priority/notification/message_template.dart';
 import 'package:sunkei/mvp_priority/entities/sequence.dart';
 
-final secureStoreProvider = Provider<SecureStore>((_) => InMemorySecureStore());
+final secureStoreProvider = Provider<SecureStore>((_) {
+  const storage = FlutterSecureStorage();
+  return FlutterSecureStoreAdapter(storage);
+});
 
 final notificationRepositoryProvider = Provider<NotificationRepository>((ref) => InMemoryNotificationRepository(ref.read(secureStoreProvider)));
 
@@ -32,21 +38,5 @@ final templatesProvider = StateNotifierProvider<TemplatesNotifier, List<MessageT
 
 final uuidProvider = Provider((_) => const Uuid());
 
-final sequencesProvider = Provider<List<Sequence>>((_) => [
-			Sequence(
-				id: 'seq_pomodoro',
-				label: 'Pomodoro (25/5)',
-				steps: [
-					SequenceStep(type: 'work', durationMinutes: 25),
-					SequenceStep(type: 'break', durationMinutes: 5),
-				],
-			),
-			Sequence(
-				id: 'seq_focus',
-				label: 'Focus Long (50/10)',
-				steps: [
-					SequenceStep(type: 'work', durationMinutes: 50),
-					SequenceStep(type: 'break', durationMinutes: 10),
-				],
-			),
-		]);
+// Sequences state
+final sequencesProvider = StateNotifierProvider<SequencesNotifier, List<Sequence>>((ref) => SequencesNotifier());

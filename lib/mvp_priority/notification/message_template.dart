@@ -12,4 +12,14 @@ class MessageTemplate {
     });
     return out;
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'template': template,
+  };
+
+  factory MessageTemplate.fromJson(Map<String, dynamic> json) => MessageTemplate(
+    id: json['id'] as String,
+    template: json['template'] as String,
+  );
 }

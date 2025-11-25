@@ -34,12 +34,12 @@ void main() {
           SequenceStep(type: 'break', durationMinutes: 5),
         ],
       );
-      final map = seq.toMap();
-      expect(map['id'], 'seq1');
-      expect(map['label'], 'Pomodoro');
-      expect((map['steps'] as List).length, 2);
+      final json = seq.toJson();
+      expect(json['id'], 'seq1');
+      expect(json['label'], 'Pomodoro');
+      expect((json['steps'] as List).length, 2);
 
-      final restored = Sequence.fromMap(map);
+      final restored = Sequence.fromJson(json);
       expect(restored.id, seq.id);
       expect(restored.label, seq.label);
       expect(restored.steps.length, seq.steps.length);

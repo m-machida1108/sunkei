@@ -64,7 +64,6 @@ class _EditSequenceScreenState extends ConsumerState<EditSequenceScreen> {
       );
       return;
     }
-    final adapter = ref.read(domainAdapterProvider);
     final id = widget.sequence?.id ?? const Uuid().v4();
     final seq = Sequence(
       id: id,
@@ -80,13 +79,14 @@ class _EditSequenceScreenState extends ConsumerState<EditSequenceScreen> {
       createdAt: widget.sequence?.createdAt,
     );
     try {
+      final notifier = ref.read(sequencesProvider.notifier);
       if (widget.sequence == null) {
-        adapter.addSequence(seq);
+        notifier.addSequence(seq);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('シーケンスを作成しました')),
         );
       } else {
-        adapter.updateSequence(seq);
+        notifier.updateSequence(seq);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('シーケンスを更新しました')),
         );
