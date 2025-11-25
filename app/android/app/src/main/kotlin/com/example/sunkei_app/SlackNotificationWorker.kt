@@ -40,6 +40,16 @@ class SlackNotificationWorker(
             return Result.failure()
         }
         
+        // Check if this notification was already handled in foreground
+        val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+        val storedIdForTimer = prefs.getInt("flutter.sunkei_notification_id", -1)
+        val storedIdForSequence = prefs.getInt("flutter.sunkei_sequence_notification_id", -1)
+        
+        if (storedIdForTimer != notificationId && storedIdForSequence != notificationId) {
+            Log.d(TAG, "Notification ID $notificationId not found in SharedPreferences, skipping (already handled in foreground)")
+            return Result.success()
+        }
+        
         Log.d(TAG, "Attempting to send Slack notification (ID: $notificationId)")
         
         return try {

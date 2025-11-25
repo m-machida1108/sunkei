@@ -97,18 +97,21 @@ class _SequenceRunnerScreenState extends ConsumerState<SequenceRunnerScreen> {
     });
   }
 
-  Future<void> _tick() async {
+  void _tick() {
     if (_remainingSeconds <= 0) return;
     setState(() => _remainingSeconds -= 1);
     if (_remainingSeconds <= 0) {
       _ticker?.cancel();
       setState(() => _running = false);
-      await _onStepFinished();
+      _onStepFinished();
     }
   }
 
   Future<void> _onStepFinished() async {
+    // Cancel background notification before sending foreground notification
+    await _cancelBackgroundNotification();
     _cancelNotification();
+    
     // Notify for step finish
     final adapter = ref.read(domainAdapterProvider);
     final step = widget.sequence.currentStep;
@@ -207,6 +210,16 @@ class _SequenceRunnerScreenState extends ConsumerState<SequenceRunnerScreen> {
     if (nid != null) {
       await NotificationService.instance.cancel(nid);
       await prefs.remove(_keyNotificationId);
+    }
+  }
+
+  Future<void> _cancelBackgroundNotification() async {
+    final prefs = await SharedPreferences.getInstance();
+    final nid = prefs.getInt(_keyNotificationId);
+    if (nid != null) {
+      // Remove from SharedPreferences to signal WorkManager to skip
+      await prefs.remove(_keyNotificationId);
+      await BackgroundSlackService.cancelSlackNotification(nid);
     }
   }
 

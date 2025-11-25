@@ -81,13 +81,13 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> with WidgetsBin
     _clearScheduled();
   }
 
-  Future<void> _tick() async {
+  void _tick() {
     if (_remainingSeconds <= 0) return;
     setState(() => _remainingSeconds -= 1);
     if (_remainingSeconds <= 0) {
       _ticker?.cancel();
       setState(() => _running = false);
-      await _onFinished();
+      _onFinished();
     }
   }
 
@@ -98,6 +98,9 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> with WidgetsBin
   }
 
   Future<void> _onFinished() async {
+    // Cancel background notification before sending foreground notification
+    await _cancelBackgroundNotification();
+    
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('タイマーが終了しました')));
 
     final adapter = ref.read(domainAdapterProvider);
@@ -163,6 +166,16 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> with WidgetsBin
         message: message,
         notificationId: id,
       );
+    }
+  }
+
+  Future<void> _cancelBackgroundNotification() async {
+    final prefs = await SharedPreferences.getInstance();
+    final storedId = prefs.getInt('sunkei_notification_id') ?? _scheduledNotificationId;
+    if (storedId != null) {
+      // Remove from SharedPreferences to signal WorkManager to skip
+      await prefs.remove('sunkei_notification_id');
+      await BackgroundSlackService.cancelSlackNotification(storedId);
     }
   }
 
