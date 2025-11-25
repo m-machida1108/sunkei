@@ -1,5 +1,5 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'secure_store.dart';
+import 'package:sunkei/mvp_priority/storage/secure_store.dart';
 
 /// SecureStore implementation using flutter_secure_storage for persistent storage.
 /// On Android, uses Keystore. On iOS, uses Keychain.

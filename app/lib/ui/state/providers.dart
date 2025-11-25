@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../services/domain_adapter.dart';
 import 'package:sunkei/mvp_priority/storage/secure_store.dart';
-import 'package:sunkei/mvp_priority/storage/flutter_secure_store_adapter.dart';
+import '../../storage/flutter_secure_store_adapter.dart';
 import 'package:sunkei/mvp_priority/repositories/notification_repository.dart';
 import 'package:sunkei/mvp_priority/orchestrator/notification_coordinator.dart';
 import 'package:sunkei/mvp_priority/notification/notifiers/slack_notifier.dart';
