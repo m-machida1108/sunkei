@@ -8,6 +8,7 @@ import 'package:sunkei/mvp_priority/notification/message_template.dart';
 import '../state/providers.dart';
 import '../services/notification_service.dart';
 import '../services/slack_retry_service.dart';
+import '../services/background_slack_service.dart';
 
 class RunTimerScreen extends ConsumerStatefulWidget {
   final int durationMinutes;
@@ -80,13 +81,13 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> with WidgetsBin
     _clearScheduled();
   }
 
-  Future<void> _tick() async {
+  void _tick() {
     if (_remainingSeconds <= 0) return;
     setState(() => _remainingSeconds -= 1);
     if (_remainingSeconds <= 0) {
       _ticker?.cancel();
       setState(() => _running = false);
-      await _onFinished();
+      _onFinished();
     }
   }
 
@@ -97,6 +98,9 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> with WidgetsBin
   }
 
   Future<void> _onFinished() async {
+    // Cancel background notification before sending foreground notification
+    await _cancelBackgroundNotification();
+    
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('タイマーが終了しました')));
 
     final adapter = ref.read(domainAdapterProvider);
@@ -147,6 +151,32 @@ class _RunTimerScreenState extends ConsumerState<RunTimerScreen> with WidgetsBin
       body: widget.label ?? 'タイマーが終了しました',
       scheduledDate: end,
     );
+    
+    // Schedule background Slack notification (Android only)
+    final adapter = ref.read(domainAdapterProvider);
+    final webhook = await adapter.loadSlackWebhook('default');
+    if (webhook != null) {
+      final tmpl = _resolveTemplateById(widget.messageTemplateId);
+      final eventForTemplate = {'label': widget.label ?? '', 'duration': widget.durationMinutes.toString()};
+      final message = tmpl?.render(eventForTemplate) ?? '${widget.label ?? "タイマー"}が終了しました (${widget.durationMinutes}分)';
+      
+      await BackgroundSlackService.scheduleSlackNotification(
+        scheduledTime: end,
+        webhookUrl: webhook.url,
+        message: message,
+        notificationId: id,
+      );
+    }
+  }
+
+  Future<void> _cancelBackgroundNotification() async {
+    final prefs = await SharedPreferences.getInstance();
+    final storedId = prefs.getInt('sunkei_notification_id') ?? _scheduledNotificationId;
+    if (storedId != null) {
+      // Remove from SharedPreferences to signal WorkManager to skip
+      await prefs.remove('sunkei_notification_id');
+      await BackgroundSlackService.cancelSlackNotification(storedId);
+    }
   }
 
   Future<void> _clearScheduled({bool keepPending = false}) async {

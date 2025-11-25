@@ -48,4 +48,10 @@ flutter {
 dependencies {
     // Required for core library desugaring (e.g. java.time APIs on older Android runtimes)
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    
+    // WorkManager for background task execution
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
+    
+    // OkHttp for HTTP requests to Slack API
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }

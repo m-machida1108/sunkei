@@ -8,6 +8,7 @@ import 'package:sunkei/mvp_priority/entities/sequence.dart';
 import 'package:sunkei/mvp_priority/notification/message_template.dart';
 import '../state/providers.dart';
 import '../services/notification_service.dart';
+import '../services/background_slack_service.dart';
 
 class SequenceRunnerScreen extends ConsumerStatefulWidget {
   final Sequence sequence;
@@ -96,18 +97,21 @@ class _SequenceRunnerScreenState extends ConsumerState<SequenceRunnerScreen> {
     });
   }
 
-  Future<void> _tick() async {
+  void _tick() {
     if (_remainingSeconds <= 0) return;
     setState(() => _remainingSeconds -= 1);
     if (_remainingSeconds <= 0) {
       _ticker?.cancel();
       setState(() => _running = false);
-      await _onStepFinished();
+      _onStepFinished();
     }
   }
 
   Future<void> _onStepFinished() async {
+    // Cancel background notification before sending foreground notification
+    await _cancelBackgroundNotification();
     _cancelNotification();
+    
     // Notify for step finish
     final adapter = ref.read(domainAdapterProvider);
     final step = widget.sequence.currentStep;
@@ -160,6 +164,23 @@ class _SequenceRunnerScreenState extends ConsumerState<SequenceRunnerScreen> {
       scheduledDate: _endTime!,
     );
     await prefs.setInt(_keyNotificationId, _notificationId);
+    
+    // Schedule background Slack notification (Android only)
+    final adapter = ref.read(domainAdapterProvider);
+    final webhook = await adapter.loadSlackWebhook('default');
+    if (webhook != null) {
+      final templateId = step?.messageTemplateId;
+      final template = templateId != null ? _resolveTemplateById(templateId) : null;
+      final eventData = {'label': label, 'duration': (step?.durationMinutes ?? 0).toString()};
+      final message = template?.render(eventData) ?? '$label が完了しました';
+      
+      await BackgroundSlackService.scheduleSlackNotification(
+        scheduledTime: _endTime!,
+        webhookUrl: webhook.url,
+        message: message,
+        notificationId: _notificationId,
+      );
+    }
   }
 
   Future<void> _restoreIfScheduled() async {
@@ -189,6 +210,16 @@ class _SequenceRunnerScreenState extends ConsumerState<SequenceRunnerScreen> {
     if (nid != null) {
       await NotificationService.instance.cancel(nid);
       await prefs.remove(_keyNotificationId);
+    }
+  }
+
+  Future<void> _cancelBackgroundNotification() async {
+    final prefs = await SharedPreferences.getInstance();
+    final nid = prefs.getInt(_keyNotificationId);
+    if (nid != null) {
+      // Remove from SharedPreferences to signal WorkManager to skip
+      await prefs.remove(_keyNotificationId);
+      await BackgroundSlackService.cancelSlackNotification(nid);
     }
   }
 
