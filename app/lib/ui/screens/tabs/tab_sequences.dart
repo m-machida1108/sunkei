@@ -13,8 +13,6 @@ class SequencesTab extends ConsumerStatefulWidget {
 }
 
 class _SequencesTabState extends ConsumerState<SequencesTab> {
-  void _reload() => setState(() {});
-
   Future<void> _confirmDelete(String id, String label) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -35,19 +33,16 @@ class _SequencesTabState extends ConsumerState<SequencesTab> {
     );
     
     if (confirm == true) {
-      final adapter = ref.read(domainAdapterProvider);
-      adapter.removeSequence(id);
+      ref.read(sequencesProvider.notifier).removeSequence(id);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('シーケンスを削除しました')),
       );
-      _reload();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final adapter = ref.read(domainAdapterProvider);
-    final sequences = adapter.listSequences();
+    final sequences = ref.watch(sequencesProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('シーケンス')),
@@ -77,7 +72,6 @@ class _SequencesTabState extends ConsumerState<SequencesTab> {
                           await Navigator.of(context).push(MaterialPageRoute(
                             builder: (_) => EditSequenceScreen(sequence: seq),
                           ));
-                          _reload();
                         },
                       ),
                       IconButton(

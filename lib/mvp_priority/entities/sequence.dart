@@ -15,18 +15,18 @@ class SequenceStep {
     }
   }
 
-  Map<String, dynamic> toMap() => {
+  Map<String, dynamic> toJson() => {
         'type': type,
         'durationMinutes': durationMinutes,
         'label': label,
         'messageTemplateId': messageTemplateId,
       };
 
-  factory SequenceStep.fromMap(Map<String, dynamic> map) => SequenceStep(
-        type: map['type'] as String,
-        durationMinutes: map['durationMinutes'] as int,
-        label: map['label'] as String?,
-        messageTemplateId: map['messageTemplateId'] as String?,
+  factory SequenceStep.fromJson(Map<String, dynamic> json) => SequenceStep(
+        type: json['type'] as String,
+        durationMinutes: json['durationMinutes'] as int,
+        label: json['label'] as String?,
+        messageTemplateId: json['messageTemplateId'] as String?,
       );
 }
 
@@ -67,17 +67,17 @@ class Sequence {
 
   SequenceStep? get currentStep => (running && _current < steps.length) ? steps[_current] : null;
 
-  Map<String, dynamic> toMap() => {
+  Map<String, dynamic> toJson() => {
         'id': id,
         'label': label,
-        'steps': steps.map((s) => s.toMap()).toList(),
+        'steps': steps.map((s) => s.toJson()).toList(),
         'createdAt': createdAt.toIso8601String(),
       };
 
-  factory Sequence.fromMap(Map<String, dynamic> map) => Sequence(
-        id: map['id'] as String,
-        label: map['label'] as String,
-        steps: (map['steps'] as List).map((s) => SequenceStep.fromMap(s as Map<String, dynamic>)).toList(),
-        createdAt: DateTime.parse(map['createdAt'] as String),
+  factory Sequence.fromJson(Map<String, dynamic> json) => Sequence(
+        id: json['id'] as String,
+        label: json['label'] as String,
+        steps: (json['steps'] as List).map((s) => SequenceStep.fromJson(s as Map<String, dynamic>)).toList(),
+        createdAt: DateTime.parse(json['createdAt'] as String),
       );
 }
